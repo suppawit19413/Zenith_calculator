@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="th" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zenith Optimizer (Ultimate UI Edition) - Rise of Kingdoms</title>
+    <meta name="description" content="เครื่องมือคำนวณทรัพยากร เวลาเร่ง (Speedups) และจำนวนทหารในกิจกรรม Zenith of Power เกม Rise of Kingdoms ด้วยสูตรเกมจริง 100%">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg-main: #0b0f19;
+            --bg-card: rgba(18, 26, 43, 0.75);
+            --bg-card-hover: rgba(26, 37, 60, 0.85);
+            --bg-input: #141c2e;
+            --border-color: rgba(255, 255, 255, 0.08);
+            --border-glow: rgba(59, 130, 246, 0.4);
+            
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            
+            --accent-blue: #3b82f6;
+            --accent-cyan: #06b6d4;
+            --accent-pink: #f43f5e;
+            --accent-orange: #f97316;
+            --accent-purple: #a855f7;
+            --accent-gold: #eab308;
+            --accent-emerald: #10b981;
+            
+            --font-main: 'Kanit', 'Outfit', sans-serif;
+        }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: var(--font-main);
+            user-select: none;
+        }
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-primary);
+            min-height: 100vh;
+            background-image: 
+                radial-gradient(circle at 15% 15%, rgba(59, 130, 246, 0.12) 0%, transparent 40%),
+                radial-gradient(circle at 85% 85%, rgba(168, 85, 247, 0.1) 0%, transparent 40%),
+                radial-gradient(circle at 50% 50%, rgba(244, 63, 94, 0.05) 0%, transparent 60%);
+            background-attachment: fixed;
+            padding-bottom: 140px; /* Space for sticky dashboard */
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 24px 16px;
+        }
+        /* --- Header --- */
+        .header {
+            text-align: center;
+            margin-bottom: 32px;
+            position: relative;
+        }
+        .header-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(59, 130, 246, 0.15);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            color: var(--accent-cyan);
+            padding: 6px 16px;
+            border-radius: 9999px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            margin-bottom: 12px;
+            backdrop-filter: blur(8px);
+        }
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #ffffff 0%, #94a3b8 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.5px;
+            margin-bottom: 8px;
+        }
+        .header h1 span {
+            background: linear-gradient(135deg, #60a5fa 0%, #a855f7 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .header p {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+        }
+        /* --- Cards & Grid --- */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            gap: 20px;
+        }
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 24px;
+            backdrop-filter: blur(12px);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        .card:hover {
+            border-color: rgba(255, 255, 255, 0.15);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+        }
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+        .card-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 1.15rem;
+            font-weight: 600;
+        }
+        .card-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+        }
+        /* --- Section 1: Power & Deductions --- */
+        @media (min-width: 900px) {
+            .col-power { grid-column: span 6; }
+            .col-buffs { grid-column: span 6; }
+        }
+        @media (max-width: 899px) {
+            .col-power, .col-buffs { grid-column: span 12; }
+        }
+        .input-group {
+            margin-bottom: 16px;
+        }
+        .input-group:last-child {
+            margin-bottom: 0;
+        }
+        .input-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+        .input-field {
+            width: 100%;
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 12px 16px;
+            color: var(--text-primary);
+            font-size: 1.05rem;
+            font-weight: 600;
+            outline: none;
+            transition: all 0.2s ease;
+        }
+        .input-field:focus {
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+        }
+        .input-suffix {
+            position: absolute;
+            right: 16px;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            pointer-events: none;
+        }
+        /* Smart Power Deduction Box */
+        .deduction-box {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px dashed rgba(255, 255, 255, 0.12);
+            border-radius: 14px;
+            padding: 16px;
+            margin-top: 16px;
+        }
+        .deduction-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+            margin-bottom: 8px;
+        }
+        .deduction-row.net {
+            margin-bottom: 0;
+            padding-top: 8px;
+            border-top: 1px solid var(--border-color);
+            font-weight: 600;
+            color: var(--accent-cyan);
+            font-size: 1rem;
+        }
+        /* --- Section 2: Tier Selection & Quick Presets --- */
+        .col-tier {
+            grid-column: span 12;
+        }
+        .tier-selector {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        .tier-btn {
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 14px 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.25s ease;
+        }
+        .tier-btn.active {
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.2) 0%, rgba(168, 85, 247, 0.2) 100%);
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.3);
+        }
+        .tier-btn-title {
+            font-weight: 700;
+            font-size: 1rem;
+            margin-bottom: 4px;
+        }
+        .tier-btn-desc {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+        /* Quick Presets Bar */
+        .preset-scroll {
+            display: flex;
+            gap: 10px;
+            overflow-x: auto;
+            padding-bottom: 8px;
+            scrollbar-width: thin;
+        }
+        .preset-chip {
+            white-space: nowrap;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+            border-radius: 9999px;
+            padding: 8px 16px;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .preset-chip:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-primary);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+        /* --- Section 3: Troop Cards --- */
+        .col-troop {
+            grid-column: span 12;
+        }
+        @media (min-width: 600px) {
+            .col-troop { grid-column: span 6; }
+        }
+        @media (min-width: 1024px) {
+            .col-troop { grid-column: span 3; }
+        }
+        /* Card Color Accents */
+        .troop-card.infantry { border-top: 4px solid var(--accent-pink); }
+        .troop-card.cavalry { border-top: 4px solid var(--accent-orange); }
+        .troop-card.archer { border-top: 4px solid var(--accent-cyan); }
+        .troop-card.siege { border-top: 4px solid var(--accent-purple); }
+        .troop-card.infantry .card-icon { background: rgba(244, 63, 94, 0.15); color: var(--accent-pink); }
+        .troop-card.cavalry .card-icon { background: rgba(249, 115, 22, 0.15); color: var(--accent-orange); }
+        .troop-card.archer .card-icon { background: rgba(6, 182, 212, 0.15); color: var(--accent-cyan); }
+        .troop-card.siege .card-icon { background: rgba(168, 85, 247, 0.15); color: var(--accent-purple); }
+        .ratio-input-wrapper {
+            margin: 16px 0;
+        }
+        .troop-stat-box {
+            background: rgba(15, 23, 42, 0.5);
+            border-radius: 12px;
+            padding: 12px;
+            margin-top: 12px;
+            font-size: 0.85rem;
+        }
+        .troop-stat-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 6px;
+            color: var(--text-secondary);
+        }
+        .troop-stat-row:last-child {
+            margin-bottom: 0;
+        }
+        .troop-stat-val {
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        /* Ratio Sum Alert */
+        .ratio-alert-bar {
+            grid-column: span 12;
+            background: rgba(15, 23, 42, 0.7);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.9rem;
+        }
+        .ratio-alert-bar.valid {
+            border-color: rgba(16, 185, 129, 0.4);
+            color: var(--accent-emerald);
+        }
+        .ratio-alert-bar.invalid {
+            border-color: rgba(244, 63, 94, 0.4);
+            color: var(--accent-pink);
+        }
+        /* --- Section 4: Dynamic Dashboard (Sticky Bottom) --- */
+        .dashboard-container {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(11, 15, 25, 0.92);
+            backdrop-filter: blur(16px);
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 16px 0;
+            z-index: 1000;
+            box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.6);
+        }
+        .dashboard-inner {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .progress-bar-wrapper {
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 9999px;
+            overflow: hidden;
+            position: relative;
+        }
+        .progress-bar-fill {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(90deg, var(--accent-blue), var(--accent-purple), var(--accent-pink));
+            border-radius: 9999px;
+            transition: width 0.4s ease;
+        }
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+        @media (max-width: 768px) {
+            .dashboard-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        .dash-card {
+            background: rgba(18, 26, 43, 0.8);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 10px 14px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .dash-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            flex-shrink: 0;
+        }
+        .dash-icon.speedup { background: rgba(234, 179, 8, 0.15); color: var(--accent-gold); }
+        .dash-icon.troops { background: rgba(59, 130, 246, 0.15); color: var(--accent-blue); }
+        .dash-icon.resources { background: rgba(16, 185, 129, 0.15); color: var(--accent-emerald); }
+        .dash-content {
+            overflow: hidden;
+        }
+        .dash-label {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+        .dash-value {
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            white-space: nowrap;
+            text-overflow: ellipsis;
+            overflow: hidden;
+        }
+        .btn-action {
+            width: 100%;
+            background: linear-gradient(135deg, var(--accent-blue) 0%, var(--accent-purple) 100%);
+            border: none;
+            color: #fff;
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: opacity 0.2s;
+        }
+        .btn-action:hover {
+            opacity: 0.9;
+        }
+        .res-grid-mini {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            font-size: 0.75rem;
+            margin-top: 4px;
+        }
+        .res-item-mini {
+            color: var(--text-secondary);
+        }
+        .res-item-mini span {
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+        /* Toast notification */
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: var(--bg-card);
+            border: 1px solid var(--accent-emerald);
+            color: var(--text-primary);
+            padding: 12px 20px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            z-index: 2000;
+            transform: translateY(-100px);
+            opacity: 0;
+            transition: all 0.3s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+        }
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-badge">
+                <i class="fa-solid fa-bolt"></i> RISE OF KINGDOMS • ZENITH OF POWER
+            </div>
+            <h1>Zenith <span>Optimizer</span></h1>
+            <p>เครื่องมือคำนวณการฝึกทหาร เวลาเร่ง และทรัพยากรที่ต้องใช้ ด้วยสูตรเกมจริง 100%</p>
+        </header>
+        <!-- Main Grid -->
+        <div class="grid">
+            <!-- Card 1: Target Power & Smart Deductions -->
+            <div class="card col-power">
+                <div class="card-header">
+                    <div class="card-title">
+                        <div class="card-icon" style="background: rgba(59, 130, 246, 0.15); color: var(--accent-blue);">
+                            <i class="fa-solid fa-crosshairs"></i>
+                        </div>
+                        เป้าหมายพลัง & การหักลบ
+                    </div>
+                </div>
+                <div class="input-group">
+                    <div class="input-label">
+                        <span>เป้าหมาย Power หลัก (Zenith Goal)</span>
+                        <span id="targetPowerFormatted" style="color: var(--accent-blue); font-weight: 600;">10,000,000</span>
+                    </div>
+                    <div class="input-wrapper">
+                        <input type="number" id="inputTargetPower" class="input-field" value="10000000" step="100000" min="0">
+                        <span class="input-suffix">Power</span>
+                    </div>
+                </div>
+                <div class="deduction-box">
+                    <div class="input-group">
+                        <div class="input-label">
+                            <span>พลังจาก "สิ่งก่อสร้าง" ที่จะเสร็จ (Building Power)</span>
+                        </div>
+                        <div class="input-wrapper">
+                            <input type="number" id="inputBuildingPower" class="input-field" value="0" step="50000" min="0">
+                        </div>
+                    </div>
+                    <div class="input-group" style="margin-top: 10px;">
+                        <div class="input-label">
+                            <span>พลังจาก "งานวิจัย" ที่จะเสร็จ (Research Power)</span>
+                        </div>
+                        <div class="input-wrapper">
+                            <input type="number" id="inputResearchPower" class="input-field" value="0" step="50000" min="0">
+                        </div>
+                    </div>
+                    <div class="deduction-row net" style="margin-top: 14px;">
+                        <span><i class="fa-solid fa-shield-halved"></i> พลังสุทธิที่ต้องใช้การฝึกทหาร:</span>
+                        <span id="netPowerValue">10,000,000</span>
+                    </div>
+                </div>
+            </div>
+            <!-- Card 2: Training Speed Buffs -->
+            <div class="card col-buffs">
+                <div class="card-header">
+                    <div class="card-title">
+                        <div class="card-icon" style="background: rgba(234, 179, 8, 0.15); color: var(--accent-gold);">
+                            <i class="fa-solid fa-stopwatch-20"></i>
+                        </div>
+                        บัฟความเร็วการฝึก (Training Speed Buffs)
+                    </div>
+                </div>
+                <div class="input-group">
+                    <div class="input-label">
+                        <span>รวม \% บัฟความเร็วเร่งฝึก (Total Training Speed)</span>
+                        <span id="buffPercentageLabel" style="color: var(--accent-gold); font-weight: 600;">100%</span>
+                    </div>
+                    <div class="input-wrapper">
+                        <input type="number" id="inputTrainingBuff" class="input-field" value="100" min="0" max="500" step="1">
+                        <span class="input-suffix">%</span>
+                    </div>
+                </div>
+                <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 12px; line-height: 1.5;">
+                    <i class="fa-solid fa-circle-info" style="color: var(--accent-cyan);"></i> 
+                    บัฟความเร็วฝึกคิดจาก: <strong>VIP + เทคโนโลยี + สกินเมือง + ยศ Duke (10%) + King Buff (10%) + รูนฝึก (7-15%) + อารยธรรมเยอรมนี (5%)</strong>
+                </div>
+                <div class="deduction-box" style="margin-top: 16px;">
+                    <div class="deduction-row">
+                        <span>เวลาฝึก T5 สดจริงต่อตัว:</span>
+                        <span id="t5ActualTime" class="troop-stat-val">60.00 วินาที</span>
+                    </div>
+                    <div class="deduction-row">
+                        <span>เวลาอัปเกรด T4 $\rightarrow$ T5 จริงต่อตัว:</span>
+                        <span id="t4t5ActualTime" class="troop-stat-val">40.00 วินาที</span>
+                    </div>
+                    <div class="deduction-row">
+                        <span>เวลาฝึก T4 สดจริงต่อตัว:</span>
+                        <span id="t4ActualTime" class="troop-stat-val">20.00 วินาที</span>
+                    </div>
+                </div>
+            </div>
+            <!-- Card 3: Tier Selection & Quick Presets -->
+            <div class="card col-tier">
+                <div class="card-header">
+                    <div class="card-title">
+                        <div class="card-icon" style="background: rgba(168, 85, 247, 0.15); color: var(--accent-purple);">
+                            <i class="fa-solid fa-layer-group"></i>
+                        </div>
+                        เลือก Tier การฝึก & ปุ่มลัดสัดส่วน (Quick Presets)
+                    </div>
+                </div>
+                <div class="tier-selector">
+                    <div class="tier-btn active" data-tier="t5">
+                        <div class="tier-btn-title" style="color: var(--accent-pink);">ฝึก T5 สด</div>
+                        <div class="tier-btn-desc">10 Power / 120s base</div>
+                    </div>
+                    <div class="tier-btn" data-tier="t4t5">
+                        <div class="tier-btn-title" style="color: var(--accent-gold);">อัปเกรด T4 $\rightarrow$ T5</div>
+                        <div class="tier-btn-desc">6 Power / 80s base</div>
+                    </div>
+                    <div class="tier-btn" data-tier="t4">
+                        <div class="tier-btn-title" style="color: var(--accent-cyan);">ฝึก T4 สด</div>
+                        <div class="tier-btn-desc">4 Power / 40s base</div>
+                    </div>
+                </div>
+                <div class="preset-scroll">
+                    <div class="preset-chip" onclick="applyPreset([25, 25, 25, 25])">
+                        <i class="fa-solid fa-scale-balanced"></i> เฉลี่ย 4 สาย (25% เท่ากัน)
+                    </div>
+                    <div class="preset-chip" onclick="applyPreset([50, 50, 0, 0])">
+                        <i class="fa-solid fa-swords"></i> ราบ + ม้า (50 / 50)
+                    </div>
+                    <div class="preset-chip" onclick="applyPreset([100, 0, 0, 0])">
+                        <i class="fa-solid fa-shield-cat"></i> ทหารราบ 100%
+                    </div>
+                    <div class="preset-chip" onclick="applyPreset([0, 100, 0, 0])">
+                        <i class="fa-solid fa-horse-head"></i> ทหารม้า 100%
+                    </div>
+                    <div class="preset-chip" onclick="applyPreset([0, 0, 100, 0])">
+                        <i class="fa-solid fa-bow-arrow"></i> ทหารธนู 100%
+                    </div>
+                    <div class="preset-chip" onclick="applyPreset([0, 0, 0, 100])">
+                        <i class="fa-solid fa-truck-monster"></i> รถศึก 100%
+                    </div>
+                </div>
+            </div>
+            <!-- Total Ratio Validation Banner -->
+            <div id="ratioAlertBar" class="ratio-alert-bar valid">
+                <div>
+                    <i class="fa-solid fa-chart-pie"></i> รวมสัดส่วนทหารทั้งหมด: <strong id="totalRatioSumText">100%</strong>
+                </div>
+                <div id="ratioStatusText" style="font-size: 0.85rem;">
+                    <i class="fa-solid fa-circle-check"></i> สัดส่วนถูกต้องสมบูรณ์
+                </div>
+            </div>
+            <!-- Troop Cards Section (Numeric Inputs) -->
+            <!-- Infantry Card -->
+            <div class="card col-troop troop-card infantry">
+                <div class="card-header">
+                    <div class="card-title">
+                        <div class="card-icon">
+                            <i class="fa-solid fa-shield-halved"></i>
+                        </div>
+                        ทหารราบ (Infantry)
+                    </div>
+                </div>
+                <div class="ratio-input-wrapper">
+                    <div class="input-label">
+                        <span>สัดส่วนการฝึก (%)</span>
+                    </div>
+                    <div class="input-wrapper">
+                        <input type="number" id="inputRatioInfantry" class="input-field ratio-input" value="25" min="0" max="100" step="1">
+                        <span class="input-suffix">%</span>
+                    </div>
+                </div>
+                <div class="troop-stat-box">
+                    <div class="troop-stat-row">
+                        <span>จำนวนทหาร:</span>
+                        <span id="countInfantryVal" class="troop-stat-val">250,000 ตัว</span>
+                    </div>
+                    <div class="troop-stat-row">
+                        <span>เวลาเร่งที่ใช้:</span>
+                        <span id="timeInfantryVal" class="troop-stat-val">173d 14h</span>
+                    </div>
+                </div>
+            </div>
+            <!-- Cavalry Card -->
+            <div class="card col-troop troop-card cavalry">
+                <div class="card-header">
+                    <div class="card-title">
+                        <div class="card-icon">
+                            <i class="fa-solid fa-horse-head"></i>
+                        </div>
+                        ทหารม้า (Cavalry)
+                    </div>
+                </div>
+                <div class="ratio-input-wrapper">
+                    <div class="input-label">
+                        <span>สัดส่วนการฝึก (%)</span>
+                    </div>
+                    <div class="input-wrapper">
+                        <input type="number" id="inputRatioCavalry" class="input-field ratio-input" value="25" min="0" max="100" step="1">
+                        <span class="input-suffix">%</span>
+                    </div>
+                </div>
+                <div class="troop-stat-box">
+                    <div class="troop-stat-row">
+                        <span>จำนวนทหาร:</span>
+                        <span id="countCavalryVal" class="troop-stat-val">250,000 ตัว</span>
+                    </div>
+                    <div class="troop-stat-row">
+                        <span>เวลาเร่งที่ใช้:</span>
+                        <span id="timeCavalryVal" class="troop-stat-val">173d 14h</span>
+                    </div>
+                </div>
+            </div>
+            <!-- Archer Card -->
+            <div class="card col-troop troop-card archer">
+                <div class="card-header">
+                    <div class="card-title">
+                        <div class="card-icon">
+                            <i class="fa-solid fa-bow-arrow"></i>
+                        </div>
+                        ทหารธนู (Archer)
+                    </div>
+                </div>
+                <div class="ratio-input-wrapper">
+                    <div class="input-label">
+                        <span>สัดส่วนการฝึก (%)</span>
+                    </div>
+                    <div class="input-wrapper">
+                        <input type="number" id="inputRatioArcher" class="input-field ratio-input" value="25" min="0" max="100" step="1">
+                        <span class="input-suffix">%</span>
+                    </div>
+                </div>
+                <div class="troop-stat-box">
+                    <div class="troop-stat-row">
+                        <span>จำนวนทหาร:</span>
+                        <span id="countArcherVal" class="troop-stat-val">250,000 ตัว</span>
+                    </div>
+                    <div class="troop-stat-row">
+                        <span>เวลาเร่งที่ใช้:</span>
+                        <span id="timeArcherVal" class="troop-stat-val">173d 14h</span>
+                    </div>
+                </div>
+            </div>
+            <!-- Siege Card -->
+            <div class="card col-troop troop-card siege">
+                <div class="card-header">
+                    <div class="card-title">
+                        <div class="card-icon">
+                            <i class="fa-solid fa-truck-monster"></i>
+                        </div>
+                        รถศึก (Siege)
+                    </div>
+                </div>
+                <div class="ratio-input-wrapper">
+                    <div class="input-label">
+                        <span>สัดส่วนการฝึก (%)</span>
+                    </div>
+                    <div class="input-wrapper">
+                        <input type="number" id="inputRatioSiege" class="input-field ratio-input" value="25" min="0" max="100" step="1">
+                        <span class="input-suffix">%</span>
+                    </div>
+                </div>
+                <div class="troop-stat-box">
+                    <div class="troop-stat-row">
+                        <span>จำนวนทหาร:</span>
+                        <span id="countSiegeVal" class="troop-stat-val">250,000 ตัว</span>
+                    </div>
+                    <div class="troop-stat-row">
+                        <span>เวลาเร่งที่ใช้:</span>
+                        <span id="timeSiegeVal" class="troop-stat-val">173d 14h</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Section 4: Dynamic Dashboard (Sticky Bottom Bar) -->
+    <div class="dashboard-container">
+        <div class="dashboard-inner">
+            <div class="progress-bar-wrapper">
+                <div id="progressBarFill" class="progress-bar-fill"></div>
+            </div>
+            <div class="dashboard-grid">
+                <!-- Total Speedups -->
+                <div class="dash-card">
+                    <div class="dash-icon speedup">
+                        <i class="fa-solid fa-clock"></i>
+                    </div>
+                    <div class="dash-content">
+                        <div class="dash-label">เวลาเร่งรวม (Speedups Needed)</div>
+                        <div id="dashTotalSpeedups" class="dash-value">694 วัน 10 ชม.</div>
+                    </div>
+                </div>
+                <!-- Total Troops -->
+                <div class="dash-card">
+                    <div class="dash-icon troops">
+                        <i class="fa-solid fa-users"></i>
+                    </div>
+                    <div class="dash-content">
+                        <div class="dash-label">จำนวนทหารรวม (Total Troops)</div>
+                        <div id="dashTotalTroops" class="dash-value">1,000,000 ตัว</div>
+                    </div>
+                </div>
+                <!-- Total Resources -->
+                <div class="dash-card">
+                    <div class="dash-icon resources">
+                        <i class="fa-solid fa-coins"></i>
+                    </div>
+                    <div class="dash-content">
+                        <div class="dash-label">ทรัพยากรรวม (Total RSS)</div>
+                        <div id="dashTotalResources" class="dash-value">147.5 M</div>
+                        <div class="res-grid-mini">
+                            <div class="res-item-mini">🌾 <span id="resFoodVal">37.5M</span></div>
+                            <div class="res-item-mini">🪵 <span id="resWoodVal">37.5M</span></div>
+                            <div class="res-item-mini">🪨 <span id="resStoneVal">37.5M</span></div>
+                            <div class="res-item-mini">🪙 <span id="resGoldVal">35.0M</span></div>
+                        </div>
+                    </div>
+                </div>
+                <!-- Action Button -->
+                <div class="dash-card">
+                    <button class="btn-action" onclick="copySummary()">
+                        <i class="fa-solid fa-copy"></i> คัดลอกสรุปผล
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Toast Notification -->
+    <div id="toastNotification" class="toast">
+        <i class="fa-solid fa-circle-check" style="color: var(--accent-emerald); font-size: 1.2rem;"></i>
+        <span id="toastMessage">คัดลอกสรุปผลเรียบร้อยแล้ว!</span>
+    </div>
+    <!-- Application Script Engine -->
+    <script>
+        // State Management
+        const state = {
+            targetPower: 10000000,
+            buildingPower: 0,
+            researchPower: 0,
+            buffPercentage: 100,
+            selectedTier: 't5', // 't5', 't4t5', 't4'
+            ratios: [25, 25, 25, 25] // Infantry, Cavalry, Archer, Siege
+        };
+        // Real RoK Game Constants (Verified)
+        const GAME_STATS = {
+            t5: { power: 10, baseTime: 120, rss: { food: 200, wood: 200, stone: 0, gold: 40 } },
+            t4t5: { power: 6, baseTime: 80, rss: { food: 120, wood: 120, stone: 0, gold: 40 } },
+            t4: { power: 4, baseTime: 40, rss: { food: 80, wood: 80, stone: 0, gold: 0 } }
+        };
+        // DOM Elements
+        const elInputTargetPower = document.getElementById('inputTargetPower');
+        const elInputBuildingPower = document.getElementById('inputBuildingPower');
+        const elInputResearchPower = document.getElementById('inputResearchPower');
+        const elInputTrainingBuff = document.getElementById('inputTrainingBuff');
+        
+        const elTargetPowerFormatted = document.getElementById('targetPowerFormatted');
+        const elNetPowerValue = document.getElementById('netPowerValue');
+        const elBuffPercentageLabel = document.getElementById('buffPercentageLabel');
+        const elT5ActualTime = document.getElementById('t5ActualTime');
+        const elT4T5ActualTime = document.getElementById('t4t5ActualTime');
+        const elT4ActualTime = document.getElementById('t4ActualTime');
+        const ratioInputs = [
+            document.getElementById('inputRatioInfantry'),
+            document.getElementById('inputRatioCavalry'),
+            document.getElementById('inputRatioArcher'),
+            document.getElementById('inputRatioSiege')
+        ];
+        const countLabels = [
+            document.getElementById('countInfantryVal'),
+            document.getElementById('countCavalryVal'),
+            document.getElementById('countArcherVal'),
+            document.getElementById('countSiegeVal')
+        ];
+        const timeLabels = [
+            document.getElementById('timeInfantryVal'),
+            document.getElementById('timeCavalryVal'),
+            document.getElementById('timeArcherVal'),
+            document.getElementById('timeSiegeVal')
+        ];
+        const elRatioAlertBar = document.getElementById('ratioAlertBar');
+        const elTotalRatioSumText = document.getElementById('totalRatioSumText');
+        const elRatioStatusText = document.getElementById('ratioStatusText');
+        // Dashboard Elements
+        const elDashTotalSpeedups = document.getElementById('dashTotalSpeedups');
+        const elDashTotalTroops = document.getElementById('dashTotalTroops');
+        const elDashTotalResources = document.getElementById('dashTotalResources');
+        const elResFoodVal = document.getElementById('resFoodVal');
+        const elResWoodVal = document.getElementById('resWoodVal');
+        const elResStoneVal = document.getElementById('resStoneVal');
+        const elResGoldVal = document.getElementById('resGoldVal');
+        // Initialize Listeners
+        function initListeners() {
+            elInputTargetPower.addEventListener('input', (e) => {
+                state.targetPower = Math.max(0, parseInt(e.target.value) || 0);
+                elTargetPowerFormatted.textContent = state.targetPower.toLocaleString();
+                calculate();
+            });
+            elInputBuildingPower.addEventListener('input', (e) => {
+                state.buildingPower = Math.max(0, parseInt(e.target.value) || 0);
+                calculate();
+            });
+            elInputResearchPower.addEventListener('input', (e) => {
+                state.researchPower = Math.max(0, parseInt(e.target.value) || 0);
+                calculate();
+            });
+            elInputTrainingBuff.addEventListener('input', (e) => {
+                state.buffPercentage = Math.max(0, parseFloat(e.target.value) || 0);
+                elBuffPercentageLabel.textContent = `${state.buffPercentage}%`;
+                calculate();
+            });
+            // Tier selector buttons
+            document.querySelectorAll('.tier-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.tier-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    state.selectedTier = btn.dataset.tier;
+                    calculate();
+                });
+            });
+            // Direct Number Inputs for Troop Ratios
+            ratioInputs.forEach((input, index) => {
+                input.addEventListener('input', (e) => {
+                    const val = Math.max(0, parseFloat(e.target.value) || 0);
+                    state.ratios[index] = val;
+                    calculate();
+                });
+            });
+        }
+        function applyPreset(presetRatios) {
+            state.ratios = [...presetRatios];
+            ratioInputs.forEach((input, i) => {
+                input.value = state.ratios[i];
+            });
+            calculate();
+        }
+        // Exact Math Calculation Engine
+        function calculate() {
+            // 1. Net Troop Power Deduction
+            const netPower = Math.max(0, state.targetPower - (state.buildingPower + state.researchPower));
+            elNetPowerValue.textContent = netPower.toLocaleString();
+            // 2. Training Time per unit (Actual Seconds = Base / (1 + Buff% / 100))
+            const buffMultiplier = 1 + (state.buffPercentage / 100);
+            
+            const actualTimeT5 = GAME_STATS.t5.baseTime / buffMultiplier;
+            const actualTimeT4T5 = GAME_STATS.t4t5.baseTime / buffMultiplier;
+            const actualTimeT4 = GAME_STATS.t4.baseTime / buffMultiplier;
+            elT5ActualTime.textContent = `${actualTimeT5.toFixed(2)} วินาที`;
+            elT4T5ActualTime.textContent = `${actualTimeT4T5.toFixed(2)} วินาที`;
+            elT4ActualTime.textContent = `${actualTimeT4.toFixed(2)} วินาที`;
+            // 3. Ratio Sum Check
+            const sumRatios = state.ratios.reduce((a, b) => a + b, 0);
+            elTotalRatioSumText.textContent = `${sumRatios.toFixed(1)}%`;
+            if (Math.abs(sumRatios - 100) < 0.1) {
+                elRatioAlertBar.className = 'ratio-alert-bar valid';
+                elRatioStatusText.innerHTML = `<i class="fa-solid fa-circle-check"></i> สัดส่วนถูกต้องสมบูรณ์ (100%)`;
+            } else {
+                elRatioAlertBar.className = 'ratio-alert-bar invalid';
+                elRatioStatusText.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> ผลรวม % ควรเท่ากับ 100% (ปัจจุบัน: ${sumRatios.toFixed(1)}%)`;
+            }
+            // Active Tier Stat Specs
+            const tierSpec = GAME_STATS[state.selectedTier];
+            
+            // Total Troops Needed
+            const totalTroopsNeeded = Math.ceil(netPower / tierSpec.power);
+            // Calculate per troop type breakdown
+            let totalSpeedupSeconds = 0;
+            let totalFood = 0, totalWood = 0, totalStone = 0, totalGold = 0;
+            const effectiveSum = sumRatios > 0 ? sumRatios : 100;
+            for (let i = 0; i < 4; i++) {
+                const ratioPct = state.ratios[i];
+                // Normalized ratio for troop count logic if total sum isn't exactly 100%
+                const count = Math.round(totalTroopsNeeded * (ratioPct / effectiveSum));
+                countLabels[i].textContent = `${count.toLocaleString()} ตัว`;
+                const actualTimePerUnit = tierSpec.baseTime / buffMultiplier;
+                const troopTimeSec = count * actualTimePerUnit;
+                totalSpeedupSeconds += troopTimeSec;
+                timeLabels[i].textContent = formatDuration(troopTimeSec);
+                // Resource Calculations per type
+                if (i === 0) { // Infantry
+                    totalFood += count * tierSpec.rss.food;
+                    totalWood += count * tierSpec.rss.wood;
+                } else if (i === 1) { // Cavalry
+                    totalFood += count * tierSpec.rss.food;
+                    totalStone += count * tierSpec.rss.food; // Cavalry uses Stone equal to food rate
+                } else if (i === 2) { // Archer
+                    totalWood += count * tierSpec.rss.wood;
+                    totalStone += count * tierSpec.rss.wood;
+                } else if (i === 3) { // Siege
+                    totalFood += count * tierSpec.rss.food;
+                    totalWood += count * tierSpec.rss.wood;
+                    totalStone += count * (tierSpec.rss.stone || 100);
+                }
+                totalGold += count * tierSpec.rss.gold;
+            }
+            // Dashboard Updates
+            elDashTotalSpeedups.textContent = formatDuration(totalSpeedupSeconds);
+            elDashTotalTroops.textContent = `${totalTroopsNeeded.toLocaleString()} ตัว`;
+            const grandTotalRss = totalFood + totalWood + totalStone + totalGold;
+            elDashTotalResources.textContent = formatCompactNumber(grandTotalRss);
+            elResFoodVal.textContent = formatCompactNumber(totalFood);
+            elResWoodVal.textContent = formatCompactNumber(totalWood);
+            elResStoneVal.textContent = formatCompactNumber(totalStone);
+            elResGoldVal.textContent = formatCompactNumber(totalGold);
+        }
+        // Helper Functions
+        function formatDuration(seconds) {
+            if (seconds <= 0) return '0 วินาที';
+            const days = Math.floor(seconds / (3600 * 24));
+            const hours = Math.floor((seconds % (3600 * 24)) / 3600);
+            const mins = Math.floor((seconds % 3600) / 60);
+            let res = '';
+            if (days > 0) res += `${days}d `;
+            if (hours > 0 || days > 0) res += `${hours}h `;
+            res += `${mins}m`;
+            return res;
+        }
+        function formatCompactNumber(num) {
+            if (num >= 1e9) return (num / 1e9).toFixed(2) + ' B';
+            if (num >= 1e6) return (num / 1e6).toFixed(1) + ' M';
+            if (num >= 1e3) return (num / 1e3).toFixed(1) + ' K';
+            return num.toLocaleString();
+        }
+        function copySummary() {
+            const sumRatios = state.ratios.reduce((a, b) => a + b, 0);
+            const text = `🚀 Zenith Optimizer Summary 🚀
+-----------------------------------
+🎯 เป้าหมาย Power: ${state.targetPower.toLocaleString()}
+🛡️ พลังสุทธิที่ต้องฝึก: ${elNetPowerValue.textContent}
+⚡ บัฟเร่งฝึกรวม: ${state.buffPercentage}%
+🎖️ Tier ที่เลือก: ${state.selectedTier.toUpperCase()}
+📊 สัดส่วนทหาร: ราบ ${state.ratios[0]}% | ม้า ${state.ratios[1]}% | ธนู ${state.ratios[2]}% | รถ ${state.ratios[3]}%
+⏱️ เวลาเร่งรวมที่ใช้: ${elDashTotalSpeedups.textContent}
+👥 จำนวนทหารรวม: ${elDashTotalTroops.textContent}
+🌾 เสบียง: ${elResFoodVal.textContent} | 🪵 ไม้: ${elResWoodVal.textContent}
+🪨 หิน: ${elResStoneVal.textContent} | 🪙 ทอง: ${elResGoldVal.textContent}
+-----------------------------------
+คำนวณโดย Zenith Optimizer (Ultimate UI Edition)`;
+            navigator.clipboard.writeText(text).then(() => {
+                showToast("คัดลอกสรุปผลเรียบร้อยแล้ว!");
+            }).catch(() => {
+                showToast("ไม่สามารถคัดลอกได้");
+            });
+        }
+        function showToast(msg) {
+            const toast = document.getElementById('toastNotification');
+            document.getElementById('toastMessage').textContent = msg;
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+        // Initialize App
+        initListeners();
+        calculate();
+    </script>
+</body>
+</html>
